@@ -95,7 +95,15 @@ database password, so it shouldn't live on one laptop. Before using this for rea
 - **Task definitions the deploy registered** stay in the account after
   `terraform destroy`; they cost nothing.
 - **Before production:** turn on the switches the README lists (`db_multi_az`,
-  `db_protect`, `enable_waf`, `enable_alb_access_logs`). Still left out for cost
-  and simplicity: ALB deletion protection, customer-managed KMS keys for the data
-  and longer log retention. The alarm topic does have its own key: CloudWatch
-  cannot publish to a topic encrypted with the AWS managed `aws/sns` key.
+  `db_protect`, `enable_waf`, `enable_alb_access_logs`); `db_protect` now also
+  turns on ALB deletion protection, and `log_retention_days` sets how long logs
+  stay. Still left out for cost and simplicity: customer-managed KMS keys for the
+  data. The alarm topic does have its own key: CloudWatch cannot publish to a topic
+  encrypted with the AWS managed `aws/sns` key.
+- **`rds.force_ssl` on an existing stack:** the parameter is set with
+  `pending-reboot`, so an instance created before it keeps its current value until
+  its next reboot. PostgreSQL 16 on RDS already defaults to 1, so this only matters
+  for a parameter group that changed it.
+- **Draining:** a replaced task keeps its in-flight requests for
+  `deregistration_delay_seconds` (30 s). Raise it if the app has requests that
+  legitimately run longer, such as uploads or reports.
