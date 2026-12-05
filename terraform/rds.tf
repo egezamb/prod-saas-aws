@@ -67,6 +67,8 @@ resource "aws_db_instance" "main" {
   # known quiet hour, after the backup has finished.
   backup_window      = var.db_backup_window
   maintenance_window = var.db_maintenance_window
+  # Minor versions carry the security fixes; RDS applies them in the maintenance window above.
+  auto_minor_version_upgrade = true
   # One switch for real production: refuse deletes, and keep a final snapshot if it is deleted anyway.
   deletion_protection       = var.db_protect
   skip_final_snapshot       = !var.db_protect
