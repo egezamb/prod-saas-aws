@@ -15,8 +15,10 @@ resource "aws_ssm_parameter" "db_password" {
 resource "aws_ssm_parameter" "database_url" {
   name = "/${local.name}/database_url"
   type = "SecureString"
+  # sslmode=require: a client fails instead of falling back to plain text (libpq's default,
+  # "prefer", would). The server refuses plain text too (rds.force_ssl in rds.tf).
   value = format(
-    "postgresql://%s:%s@%s:5432/%s",
+    "postgresql://%s:%s@%s:5432/%s?sslmode=require",
     var.db_username,
     random_password.db.result,
     aws_db_instance.main.address,
