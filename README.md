@@ -117,7 +117,9 @@ prod-saas-aws/
 
 This is a **reference** — clear over maximal. Before real production, turn on:
 
-- `db_multi_az` and `db_protect` for RDS (a standby in a second AZ; deletion protection and a final snapshot);
+- `db_multi_az` and `db_protect` (a standby in a second AZ; deletion protection on RDS and the ALB, and a final snapshot);
+- `db_backup_retention_days`, `db_backup_window` and `db_maintenance_window` to match your recovery point and quiet hours;
+- `log_retention_days` for how long logs must be kept where you operate;
 - `enable_waf` for AWS WAF in front of the ALB;
 - `enable_alb_access_logs` for one line per request in S3 (who called what, and how slowly), kept 30 days;
 - `alarm_email` so the alarms reach someone (or subscribe Slack or a pager to the `alarm_topic_arn` output);
