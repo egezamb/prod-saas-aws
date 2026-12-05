@@ -155,6 +155,26 @@ resource "aws_cloudwatch_metric_alarm" "alb_latency" {
   tags = { Name = "${local.name}-alb-p95-latency" }
 }
 
+# 8. Database memory nearly gone: Postgres starts swapping, and every query slows at once.
+resource "aws_cloudwatch_metric_alarm" "rds_memory" {
+  alarm_name          = "${local.name}-rds-low-memory"
+  comparison_operator = "LessThanThreshold"
+  evaluation_periods  = 3
+  metric_name         = "FreeableMemory"
+  namespace           = "AWS/RDS"
+  period              = 300
+  statistic           = "Average"
+  threshold           = 100000000 # 100 MB in bytes; a db.t4g.micro has 1 GB in all
+  treat_missing_data  = "notBreaching"
+  alarm_description   = "RDS freeable memory below 100 MB for 15 minutes"
+  alarm_actions       = [aws_sns_topic.alarms.arn]
+  ok_actions          = [aws_sns_topic.alarms.arn]
+  dimensions = {
+    DBInstanceIdentifier = aws_db_instance.main.identifier
+  }
+  tags = { Name = "${local.name}-rds-low-memory" }
+}
+
 # --- Dashboard: one screen for the whole service ---
 resource "aws_cloudwatch_dashboard" "main" {
   dashboard_name = local.name
