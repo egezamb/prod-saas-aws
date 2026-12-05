@@ -35,6 +35,10 @@ resource "aws_lb_target_group" "app" {
   vpc_id      = aws_vpc.main.id
   target_type = "ip" # Fargate registers task ENIs by IP
 
+  # How long a draining task keeps serving the requests it already has. Set it a little above the
+  # slowest request the app should finish, not to AWS's 300 s default.
+  deregistration_delay = var.deregistration_delay_seconds
+
   health_check {
     path                = var.health_check_path
     healthy_threshold   = 2

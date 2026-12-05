@@ -71,6 +71,17 @@ variable "health_check_path" {
 }
 
 # --- TLS (optional) ---
+variable "deregistration_delay_seconds" {
+  description = "Seconds the ALB keeps sending in-flight requests to a task it is removing before the task is stopped. AWS's default is 300, which makes every deploy wait five minutes per replaced task."
+  type        = number
+  default     = 30
+
+  validation {
+    condition     = var.deregistration_delay_seconds >= 0 && var.deregistration_delay_seconds <= 3600
+    error_message = "deregistration_delay_seconds must be 0 to 3600."
+  }
+}
+
 variable "certificate_arn" {
   type        = string
   default     = ""
