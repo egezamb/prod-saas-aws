@@ -222,6 +222,7 @@ run "every_alarm_notifies_the_topic_and_back_to_ok" {
         aws_cloudwatch_metric_alarm.no_healthy_targets,
         aws_cloudwatch_metric_alarm.ecs_cpu,
         aws_cloudwatch_metric_alarm.rds_storage,
+        aws_cloudwatch_metric_alarm.rds_cpu,
       ] : length(a.alarm_actions) == 1 && length(a.ok_actions) == 1
     ])
     error_message = "Every alarm must publish to the alarm topic when it fires and when it clears."

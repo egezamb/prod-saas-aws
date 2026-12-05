@@ -113,6 +113,27 @@ resource "aws_cloudwatch_metric_alarm" "rds_storage" {
   tags = { Name = "${local.name}-rds-low-storage" }
 }
 
+# 6. Database CPU pinned: a missing index or a runaway query, usually before storage or the app
+# alarms notice anything.
+resource "aws_cloudwatch_metric_alarm" "rds_cpu" {
+  alarm_name          = "${local.name}-rds-cpu-high"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 3
+  metric_name         = "CPUUtilization"
+  namespace           = "AWS/RDS"
+  period              = 300
+  statistic           = "Average"
+  threshold           = 80
+  treat_missing_data  = "notBreaching"
+  alarm_description   = "RDS CPU >80% for 15 minutes"
+  alarm_actions       = [aws_sns_topic.alarms.arn]
+  ok_actions          = [aws_sns_topic.alarms.arn]
+  dimensions = {
+    DBInstanceIdentifier = aws_db_instance.main.identifier
+  }
+  tags = { Name = "${local.name}-rds-cpu-high" }
+}
+
 # --- Dashboard: one screen for the whole service ---
 resource "aws_cloudwatch_dashboard" "main" {
   dashboard_name = local.name
