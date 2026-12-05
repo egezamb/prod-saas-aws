@@ -9,6 +9,10 @@ resource "aws_lb" "main" {
   # where a parser that reads them differently could be used for request smuggling.
   drop_invalid_header_fields = true
 
+  # With db_protect (real production) a stray destroy or a renamed resource cannot delete the
+  # public entry point; the demo stack stays destroyable in one step.
+  enable_deletion_protection = var.db_protect
+
   dynamic "access_logs" {
     for_each = var.enable_alb_access_logs ? [1] : []
     content {
