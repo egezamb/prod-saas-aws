@@ -338,3 +338,12 @@ run "draining_tasks_do_not_hold_a_deploy_for_five_minutes" {
     error_message = "The target group must drain for deregistration_delay_seconds (30 by default), not AWS's 300 s."
   }
 }
+
+run "the_database_refuses_unencrypted_connections" {
+  command = plan
+
+  assert {
+    condition     = anytrue([for p in aws_db_parameter_group.main.parameter : p.name == "rds.force_ssl" && p.value == "1"])
+    error_message = "The parameter group must set rds.force_ssl = 1."
+  }
+}
