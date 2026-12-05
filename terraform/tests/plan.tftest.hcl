@@ -33,6 +33,10 @@ run "defaults_keep_the_database_private_and_encrypted" {
     error_message = "By default the demo stack must be destroyable in one step (db_protect = false)."
   }
   assert {
+    condition     = !aws_lb.main.enable_deletion_protection
+    error_message = "By default the ALB must be destroyable with the rest of the demo stack."
+  }
+  assert {
     condition     = !aws_db_instance.main.multi_az
     error_message = "The demo stack runs RDS in one AZ by default (db_multi_az = false)."
   }
@@ -56,6 +60,11 @@ run "db_protect_refuses_deletes_and_keeps_a_final_snapshot" {
 
   variables {
     db_protect = true
+  }
+
+  assert {
+    condition     = aws_lb.main.enable_deletion_protection
+    error_message = "db_protect must also refuse deleting the ALB."
   }
 
   assert {
