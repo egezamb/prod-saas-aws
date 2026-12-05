@@ -232,6 +232,33 @@ resource "aws_cloudwatch_dashboard" "main" {
           period = 60
           stat   = "Average"
         }
+      },
+      {
+        type = "metric", x = 0, y = 12, width = 12, height = 6
+        properties = {
+          title  = "Response time p50 / p95 / p99 (s)"
+          region = var.region
+          metrics = [
+            ["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", aws_lb.main.arn_suffix, { stat = "p50" }],
+            ["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", aws_lb.main.arn_suffix, { stat = "p95" }],
+            ["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", aws_lb.main.arn_suffix, { stat = "p99" }]
+          ]
+          period      = 60
+          annotations = { horizontal = [{ label = "latency alarm", value = var.latency_alarm_seconds }] }
+        }
+      },
+      {
+        type = "metric", x = 12, y = 12, width = 12, height = 6
+        properties = {
+          title  = "RDS freeable memory & free storage (bytes)"
+          region = var.region
+          metrics = [
+            ["AWS/RDS", "FreeableMemory", "DBInstanceIdentifier", aws_db_instance.main.identifier],
+            ["AWS/RDS", "FreeStorageSpace", "DBInstanceIdentifier", aws_db_instance.main.identifier, { yAxis = "right" }]
+          ]
+          period = 300
+          stat   = "Average"
+        }
       }
     ]
   })
