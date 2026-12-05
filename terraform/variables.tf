@@ -119,6 +119,17 @@ variable "db_slow_query_ms" {
   default     = 500
 }
 
+variable "log_retention_days" {
+  description = "Days CloudWatch keeps the app, Postgres and VPC flow logs. Longer costs more storage; 0 keeps them forever."
+  type        = number
+  default     = 30
+
+  validation {
+    condition     = contains([0, 1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653], var.log_retention_days)
+    error_message = "log_retention_days must be one of the values CloudWatch Logs accepts (1, 3, 5, 7, 14, 30, 60, 90, ... 3653), or 0 for no expiry."
+  }
+}
+
 variable "db_protect" {
   description = "Production safeguards for RDS: deletion protection and a final snapshot. Off by default so a demo stack can be destroyed in one step."
   type        = bool

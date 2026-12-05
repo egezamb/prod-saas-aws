@@ -4,7 +4,7 @@ data "aws_caller_identity" "current" {}
 # answers "who is probing us, and what did a security group block", at a fraction of ALL's volume.
 resource "aws_cloudwatch_log_group" "flow_logs" {
   name              = "/vpc/${local.name}/flow-logs"
-  retention_in_days = 30
+  retention_in_days = var.log_retention_days
   tags              = { Name = "${local.name}-flow-logs" }
 }
 

@@ -8,7 +8,7 @@ resource "aws_db_subnet_group" "main" {
 # Terraform owns its retention: RDS would otherwise create it on first export, kept forever.
 resource "aws_cloudwatch_log_group" "rds" {
   name              = "/aws/rds/instance/${local.name}/postgresql"
-  retention_in_days = 30
+  retention_in_days = var.log_retention_days
   tags              = { Name = "${local.name}-postgresql" }
 }
 
