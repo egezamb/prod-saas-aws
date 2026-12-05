@@ -307,3 +307,25 @@ run "db_backup_retention_of_zero_is_refused" {
 
   expect_failures = [var.db_backup_retention_days]
 }
+
+run "rds_backs_up_and_patches_in_the_chosen_windows" {
+  command = plan
+
+  assert {
+    condition = (
+      aws_db_instance.main.backup_window == "02:00-03:00" &&
+      aws_db_instance.main.maintenance_window == "sun:03:30-sun:04:30"
+    )
+    error_message = "RDS must use the configured backup and maintenance windows, not ones AWS picks."
+  }
+}
+
+run "maintenance_window_without_a_day_is_refused" {
+  command = plan
+
+  variables {
+    db_maintenance_window = "03:30-04:30"
+  }
+
+  expect_failures = [var.db_maintenance_window]
+}

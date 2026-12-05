@@ -55,6 +55,10 @@ resource "aws_db_instance" "main" {
   multi_az                        = var.db_multi_az
 
   backup_retention_period = var.db_backup_retention_days
+  # Chosen windows instead of random ones AWS assigns per region: patches and reboots land at a
+  # known quiet hour, after the backup has finished.
+  backup_window      = var.db_backup_window
+  maintenance_window = var.db_maintenance_window
   # One switch for real production: refuse deletes, and keep a final snapshot if it is deleted anyway.
   deletion_protection       = var.db_protect
   skip_final_snapshot       = !var.db_protect

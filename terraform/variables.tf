@@ -141,6 +141,28 @@ variable "db_backup_retention_days" {
   }
 }
 
+variable "db_backup_window" {
+  description = "Daily UTC window for RDS automated backups (hh24:mi-hh24:mi, at least 30 minutes). Must not overlap db_maintenance_window."
+  type        = string
+  default     = "02:00-03:00"
+
+  validation {
+    condition     = can(regex("^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$", var.db_backup_window))
+    error_message = "db_backup_window must look like 02:00-03:00 (UTC)."
+  }
+}
+
+variable "db_maintenance_window" {
+  description = "Weekly UTC window in which RDS may patch or reboot the instance (ddd:hh24:mi-ddd:hh24:mi). Set it so it lands outside your busiest hours."
+  type        = string
+  default     = "sun:03:30-sun:04:30"
+
+  validation {
+    condition     = can(regex("^(mon|tue|wed|thu|fri|sat|sun):([01][0-9]|2[0-3]):[0-5][0-9]-(mon|tue|wed|thu|fri|sat|sun):([01][0-9]|2[0-3]):[0-5][0-9]$", var.db_maintenance_window))
+    error_message = "db_maintenance_window must look like sun:03:30-sun:04:30 (UTC)."
+  }
+}
+
 variable "db_protect" {
   description = "Production safeguards: deletion protection on RDS and the ALB, a final RDS snapshot, and ALB access logs kept on destroy. Off by default so a demo stack can be destroyed in one step."
   type        = bool
