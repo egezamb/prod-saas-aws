@@ -329,3 +329,12 @@ run "maintenance_window_without_a_day_is_refused" {
 
   expect_failures = [var.db_maintenance_window]
 }
+
+run "draining_tasks_do_not_hold_a_deploy_for_five_minutes" {
+  command = plan
+
+  assert {
+    condition     = tonumber(aws_lb_target_group.app.deregistration_delay) == 30
+    error_message = "The target group must drain for deregistration_delay_seconds (30 by default), not AWS's 300 s."
+  }
+}
