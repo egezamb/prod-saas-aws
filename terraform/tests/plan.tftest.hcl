@@ -347,3 +347,28 @@ run "the_database_refuses_unencrypted_connections" {
     error_message = "The parameter group must set rds.force_ssl = 1."
   }
 }
+
+run "the_database_url_asks_for_tls" {
+  command = plan
+
+  # The password and the address are only known after apply; give the plan both.
+  override_resource {
+    target          = random_password.db
+    override_during = plan
+    values = {
+      result = "test-password"
+    }
+  }
+  override_resource {
+    target          = aws_db_instance.main
+    override_during = plan
+    values = {
+      address = "db.internal.example"
+    }
+  }
+
+  assert {
+    condition     = endswith(nonsensitive(aws_ssm_parameter.database_url.value), "?sslmode=require")
+    error_message = "DATABASE_URL must carry sslmode=require so a client never falls back to plain text."
+  }
+}
