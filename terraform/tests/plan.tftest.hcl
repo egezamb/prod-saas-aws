@@ -284,3 +284,26 @@ run "log_retention_cloudwatch_does_not_accept_is_refused" {
 
   expect_failures = [var.log_retention_days]
 }
+
+run "db_backup_retention_reaches_rds" {
+  command = plan
+
+  variables {
+    db_backup_retention_days = 14
+  }
+
+  assert {
+    condition     = aws_db_instance.main.backup_retention_period == 14
+    error_message = "db_backup_retention_days must set how long RDS keeps automated backups."
+  }
+}
+
+run "db_backup_retention_of_zero_is_refused" {
+  command = plan
+
+  variables {
+    db_backup_retention_days = 0
+  }
+
+  expect_failures = [var.db_backup_retention_days]
+}
