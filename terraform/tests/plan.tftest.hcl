@@ -321,6 +321,10 @@ run "rds_backs_up_and_patches_in_the_chosen_windows" {
     )
     error_message = "RDS must use the configured backup and maintenance windows, not ones AWS picks."
   }
+  assert {
+    condition     = aws_db_instance.main.auto_minor_version_upgrade
+    error_message = "RDS must take minor version (security) upgrades in the maintenance window."
+  }
 }
 
 run "maintenance_window_without_a_day_is_refused" {
