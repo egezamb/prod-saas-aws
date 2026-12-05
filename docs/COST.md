@@ -27,7 +27,7 @@ running a demo or a tiny SaaS, you don't need to pay it.
 |---|---:|---|
 | **Drop the NAT gateway** — run Fargate tasks in public subnets with a tight SG, or add **VPC endpoints** for ECR/S3/CloudWatch | **~$32/mo** | Slightly less "private"; VPC endpoints have their own (small) cost. |
 | **Fargate Spot** for the service | up to ~70% of compute | Tasks can be reclaimed; fine for stateless web tiers. |
-| **Replace ALB** with a single EC2 + Caddy (the [DEPOS pattern](https://github.com/egezamb/cloud-infrastructure)) | **~$16/mo** | You manage the box; no managed LB features. |
+| **Replace ALB** with a single EC2 + Caddy | **~$16/mo** | You manage the box; no managed LB features. |
 | **Stop `desired_count` to 1** off-peak / dev | ~$6/mo | Less headroom. |
 
 A cost-optimized variant (no NAT, Fargate Spot, 1 task) lands around
