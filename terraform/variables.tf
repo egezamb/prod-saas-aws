@@ -130,6 +130,17 @@ variable "log_retention_days" {
   }
 }
 
+variable "db_backup_retention_days" {
+  description = "Days RDS keeps automated backups, which is also how far back a point-in-time restore can go."
+  type        = number
+  default     = 7
+
+  validation {
+    condition     = var.db_backup_retention_days >= 1 && var.db_backup_retention_days <= 35
+    error_message = "db_backup_retention_days must be 1 to 35. 0 would turn automated backups and point-in-time restore off."
+  }
+}
+
 variable "db_protect" {
   description = "Production safeguards: deletion protection on RDS and the ALB, a final RDS snapshot, and ALB access logs kept on destroy. Off by default so a demo stack can be destroyed in one step."
   type        = bool
