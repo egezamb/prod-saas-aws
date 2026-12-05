@@ -249,3 +249,29 @@ run "alarm_email_that_is_not_an_address_is_refused" {
 
   expect_failures = [var.alarm_email]
 }
+
+run "log_groups_share_one_retention" {
+  command = plan
+
+  variables {
+    log_retention_days = 90
+  }
+
+  assert {
+    condition = alltrue([
+      for g in [aws_cloudwatch_log_group.app, aws_cloudwatch_log_group.rds, aws_cloudwatch_log_group.flow_logs] :
+      g.retention_in_days == 90
+    ])
+    error_message = "log_retention_days must set the retention of the app, Postgres and flow log groups."
+  }
+}
+
+run "log_retention_cloudwatch_does_not_accept_is_refused" {
+  command = plan
+
+  variables {
+    log_retention_days = 10
+  }
+
+  expect_failures = [var.log_retention_days]
+}
