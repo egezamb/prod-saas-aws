@@ -232,6 +232,17 @@ variable "create_github_oidc_provider" {
   default     = true
 }
 
+variable "latency_alarm_seconds" {
+  description = "p95 response time, in seconds, above which the latency alarm fires (ALB TargetResponseTime over 5 minutes)."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.latency_alarm_seconds > 0
+    error_message = "latency_alarm_seconds must be a positive number of seconds."
+  }
+}
+
 variable "alarm_email" {
   description = "Email address subscribed to the alarm topic. SNS sends a confirmation link first. Empty (default) creates the topic without a subscriber; attach one later through the alarm_topic_arn output."
   type        = string
