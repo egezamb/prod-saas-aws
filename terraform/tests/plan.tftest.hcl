@@ -223,6 +223,7 @@ run "every_alarm_notifies_the_topic_and_back_to_ok" {
         aws_cloudwatch_metric_alarm.ecs_cpu,
         aws_cloudwatch_metric_alarm.rds_storage,
         aws_cloudwatch_metric_alarm.rds_cpu,
+        aws_cloudwatch_metric_alarm.alb_latency,
       ] : length(a.alarm_actions) == 1 && length(a.ok_actions) == 1
     ])
     error_message = "Every alarm must publish to the alarm topic when it fires and when it clears."
@@ -371,5 +372,21 @@ run "the_database_url_asks_for_tls" {
   assert {
     condition     = endswith(nonsensitive(aws_ssm_parameter.database_url.value), "?sslmode=require")
     error_message = "DATABASE_URL must carry sslmode=require so a client never falls back to plain text."
+  }
+}
+
+run "slow_responses_alarm_on_the_p95" {
+  command = plan
+
+  variables {
+    latency_alarm_seconds = 2
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.alb_latency.extended_statistic == "p95" &&
+      aws_cloudwatch_metric_alarm.alb_latency.threshold == 2
+    )
+    error_message = "The latency alarm must watch the p95 against latency_alarm_seconds."
   }
 }

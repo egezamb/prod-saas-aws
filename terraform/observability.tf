@@ -134,6 +134,27 @@ resource "aws_cloudwatch_metric_alarm" "rds_cpu" {
   tags = { Name = "${local.name}-rds-cpu-high" }
 }
 
+# 7. Slow responses: the app answers, but one request in twenty takes longer than users wait.
+# None of the 5xx alarms see this.
+resource "aws_cloudwatch_metric_alarm" "alb_latency" {
+  alarm_name          = "${local.name}-alb-p95-latency"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 2
+  metric_name         = "TargetResponseTime"
+  namespace           = "AWS/ApplicationELB"
+  period              = 300
+  extended_statistic  = "p95"
+  threshold           = var.latency_alarm_seconds
+  treat_missing_data  = "notBreaching"
+  alarm_description   = "p95 response time above ${var.latency_alarm_seconds}s for 10 minutes"
+  alarm_actions       = [aws_sns_topic.alarms.arn]
+  ok_actions          = [aws_sns_topic.alarms.arn]
+  dimensions = {
+    LoadBalancer = aws_lb.main.arn_suffix
+  }
+  tags = { Name = "${local.name}-alb-p95-latency" }
+}
+
 # --- Dashboard: one screen for the whole service ---
 resource "aws_cloudwatch_dashboard" "main" {
   dashboard_name = local.name
