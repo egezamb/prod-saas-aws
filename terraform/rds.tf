@@ -22,6 +22,14 @@ resource "aws_db_parameter_group" "main" {
     value = var.db_slow_query_ms
   }
 
+  # Refuse unencrypted connections. RDS for PostgreSQL 15 and later already defaults to 1; said
+  # here so a family change or a copied parameter group cannot quietly turn it off.
+  parameter {
+    name         = "rds.force_ssl"
+    value        = "1"
+    apply_method = "pending-reboot" # accepted for dynamic and static parameters alike
+  }
+
   tags = { Name = local.name }
 }
 
