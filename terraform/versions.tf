@@ -1,5 +1,7 @@
 terraform {
-  required_version = ">= 1.5.0"
+  # 1.11 is the oldest that loads tests/ (override_during), so `terraform init` fails on 1.6-1.10.
+  # It is also the first with S3 state locking (use_lockfile), which the backend below relies on.
+  required_version = ">= 1.11.0"
 
   required_providers {
     aws = {

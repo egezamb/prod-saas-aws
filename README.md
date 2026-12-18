@@ -1,6 +1,6 @@
 # Production SaaS on AWS — Terraform reference
 
-![Terraform](https://img.shields.io/badge/Terraform-1.5+-7B42BC?logo=terraform&logoColor=white)
+![Terraform](https://img.shields.io/badge/Terraform-1.11+-7B42BC?logo=terraform&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-ECS%20Fargate%20%C2%B7%20RDS%20%C2%B7%20ALB-FF9900?logo=amazonaws&logoColor=white)
 ![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
