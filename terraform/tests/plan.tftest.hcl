@@ -170,7 +170,8 @@ run "enable_waf_puts_a_web_acl_in_front_of_the_alb" {
   assert {
     condition = anytrue([
       for r in aws_wafv2_web_acl.main[0].rule :
-      length(r.statement[0].rate_based_statement) == 1 && r.statement[0].rate_based_statement[0].limit == 500
+      # try() rather than a length check first: && only short-circuits from Terraform 1.12.
+      try(r.statement[0].rate_based_statement[0].limit, null) == 500
     ])
     error_message = "The rate-based rule must use waf_rate_limit."
   }
