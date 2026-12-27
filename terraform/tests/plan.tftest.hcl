@@ -149,6 +149,10 @@ run "waf_is_off_by_default" {
     condition     = length(aws_wafv2_web_acl.main) == 0 && length(aws_wafv2_web_acl_association.alb) == 0
     error_message = "No web ACL unless enable_waf is set."
   }
+  assert {
+    condition     = length(aws_cloudwatch_log_group.waf) == 0 && length(aws_wafv2_web_acl_logging_configuration.main) == 0
+    error_message = "No WAF log group unless enable_waf is set."
+  }
 }
 
 run "enable_waf_puts_a_web_acl_in_front_of_the_alb" {
@@ -174,6 +178,25 @@ run "enable_waf_puts_a_web_acl_in_front_of_the_alb" {
       try(r.statement[0].rate_based_statement[0].limit, null) == 500
     ])
     error_message = "The rate-based rule must use waf_rate_limit."
+  }
+  assert {
+    condition     = startswith(aws_cloudwatch_log_group.waf[0].name, "aws-waf-logs-")
+    error_message = "WAF only logs to a CloudWatch log group whose name starts with aws-waf-logs-."
+  }
+  assert {
+    condition = (
+      aws_wafv2_web_acl_logging_configuration.main[0].logging_filter[0].default_behavior == "DROP" &&
+      # filter and condition are sets: one() takes their only element.
+      one(aws_wafv2_web_acl_logging_configuration.main[0].logging_filter[0].filter).behavior == "KEEP" &&
+      one(one(one(aws_wafv2_web_acl_logging_configuration.main[0].logging_filter[0].filter).condition).action_condition).action == "BLOCK"
+    )
+    error_message = "The WAF log must keep the blocked requests only."
+  }
+  assert {
+    condition = toset([
+      for f in aws_wafv2_web_acl_logging_configuration.main[0].redacted_fields : f.single_header[0].name
+    ]) == toset(["authorization", "cookie"])
+    error_message = "The WAF log must redact the authorization and cookie headers."
   }
 }
 

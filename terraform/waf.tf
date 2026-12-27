@@ -85,3 +85,49 @@ resource "aws_wafv2_web_acl_association" "alb" {
   resource_arn = aws_lb.main.arn
   web_acl_arn  = aws_wafv2_web_acl.main[0].arn
 }
+
+# Without logs the web ACL only counts what it blocks: a false positive (the common rule set
+# refusing a legitimate upload) shows up as a user's 403 and nothing to look it up in. Only
+# blocked requests are kept, which keeps the volume, and the cost, near zero on normal traffic.
+# The name must start with aws-waf-logs-. WAF adds the log group's resource policy itself.
+resource "aws_cloudwatch_log_group" "waf" {
+  count = var.enable_waf ? 1 : 0
+
+  name              = "aws-waf-logs-${local.name}"
+  retention_in_days = var.log_retention_days
+  tags              = { Name = "${local.name}-waf" }
+}
+
+resource "aws_wafv2_web_acl_logging_configuration" "main" {
+  count = var.enable_waf ? 1 : 0
+
+  resource_arn            = aws_wafv2_web_acl.main[0].arn
+  log_destination_configs = [aws_cloudwatch_log_group.waf[0].arn]
+
+  # A blocked request is logged with its headers: keep session cookies and bearer tokens out.
+  redacted_fields {
+    single_header {
+      name = "authorization"
+    }
+  }
+  redacted_fields {
+    single_header {
+      name = "cookie"
+    }
+  }
+
+  logging_filter {
+    default_behavior = "DROP"
+
+    filter {
+      behavior    = "KEEP"
+      requirement = "MEETS_ANY"
+
+      condition {
+        action_condition {
+          action = "BLOCK"
+        }
+      }
+    }
+  }
+}
