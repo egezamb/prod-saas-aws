@@ -35,8 +35,7 @@ resource "aws_ecr_lifecycle_policy" "app" {
 }
 
 locals {
-  # Use the caller-provided image if set, otherwise the ECR repo's :latest.
-  # First apply (no image pushed yet) uses a public placeholder so the plan is
-  # valid; push your image and re-apply to run the real app.
+  # Use the caller-provided image if set, otherwise the ECR repo's :latest. That tag does not exist
+  # yet on the first apply: push it once, then start a new deployment (README, quick start).
   app_image = var.container_image != "" ? var.container_image : "${aws_ecr_repository.app.repository_url}:latest"
 }

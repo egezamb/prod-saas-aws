@@ -4,7 +4,7 @@ output "app_url" {
 }
 
 output "ecr_repository_url" {
-  description = "Push your container image here, then re-apply."
+  description = "Push your container image here; the README's quick start has the commands."
   value       = aws_ecr_repository.app.repository_url
 }
 

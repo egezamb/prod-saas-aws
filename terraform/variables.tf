@@ -37,7 +37,7 @@ variable "az_count" {
 variable "container_image" {
   type        = string
   default     = ""
-  description = "Container image to run. Leave empty to use the ECR repo created here (push an image first, then apply again)."
+  description = "Container image to run. Leave empty to use :latest in the ECR repo created here (the README shows the first push)."
 }
 
 variable "container_port" {

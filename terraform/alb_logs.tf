@@ -1,6 +1,6 @@
 # Optional ALB access logs (enable_alb_access_logs): one line per request (client IP, path, status,
 # target latency, TLS cipher), written to S3 every 5 minutes. Off by default; AWS charges nothing
-# for delivery, only S3 storage. They expire after 30 days, like the CloudWatch log groups.
+# for delivery, only S3 storage. They expire after 30 days.
 
 # trivy:ignore:AWS-0089 This bucket only receives logs; logging access to a log bucket would need yet another bucket.
 # trivy:ignore:AWS-0090 Versioning would keep every expired log as a noncurrent version and defeat the lifecycle rule.
