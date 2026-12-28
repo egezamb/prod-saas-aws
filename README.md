@@ -110,8 +110,9 @@ the top (`eu-central-1`, `prod-saas-prod`): change them there if you change `reg
 TLS is optional: set `-var certificate_arn=<acm-arn>` and the ALB serves HTTPS and
 redirects HTTP→HTTPS. Leave it empty for plain HTTP (fine for a demo).
 
-**Tear down:** `terraform destroy`. See [docs/COST.md](docs/COST.md) — the NAT
-gateway and ALB bill by the hour whether or not you get traffic.
+**Tear down:** `terraform destroy`, which also deletes the images in ECR and keeps no database
+snapshot; `db_protect = true` keeps both and has to be turned off first. See
+[docs/COST.md](docs/COST.md) — the NAT gateway and ALB bill by the hour whether or not you get traffic.
 
 ## Repo layout
 
