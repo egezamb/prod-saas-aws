@@ -46,6 +46,28 @@ run "defaults_keep_the_database_private_and_encrypted" {
   }
 }
 
+run "rds_changes_apply_at_once_on_a_demo_stack" {
+  command = plan
+
+  assert {
+    condition     = aws_db_instance.main.apply_immediately
+    error_message = "Without db_protect an RDS change must not wait for the maintenance window."
+  }
+}
+
+run "db_protect_holds_rds_changes_for_the_maintenance_window" {
+  command = plan
+
+  variables {
+    db_protect = true
+  }
+
+  assert {
+    condition     = !aws_db_instance.main.apply_immediately
+    error_message = "With db_protect an apply must not restart the database outside the maintenance window."
+  }
+}
+
 run "db_multi_az_adds_a_standby" {
   command = plan
 
