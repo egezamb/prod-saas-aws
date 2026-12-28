@@ -78,7 +78,8 @@ terraform apply                      # creates the estate (ECR empty for now)
 cd ../app
 aws ecr get-login-password --region eu-central-1 \
   | docker login --username AWS --password-stdin "$(cd ../terraform && terraform output -raw ecr_repository_url | cut -d/ -f1)"
-docker build -t "$(cd ../terraform && terraform output -raw ecr_repository_url):latest" .
+# linux/amd64 is what the tasks run on; an Apple Silicon Mac builds arm64 without it
+docker build --platform linux/amd64 -t "$(cd ../terraform && terraform output -raw ecr_repository_url):latest" .
 docker push "$(cd ../terraform && terraform output -raw ecr_repository_url):latest"
 
 cd ../terraform

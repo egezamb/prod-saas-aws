@@ -18,6 +18,13 @@ resource "aws_ecs_task_definition" "app" {
   execution_role_arn       = aws_iam_role.execution.arn
   task_role_arn            = aws_iam_role.task.arn
 
+  # Fargate's default, said here because it must match the image: an arm64 build (docker build on an
+  # Apple Silicon Mac without --platform) cannot start on it.
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
   container_definitions = jsonencode([
     {
       name      = "app"
