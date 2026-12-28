@@ -543,3 +543,15 @@ run "max_count_below_desired_count_is_refused" {
 
   expect_failures = [var.max_count]
 }
+
+run "tasks_run_on_the_architecture_the_image_is_built_for" {
+  command = plan
+
+  assert {
+    condition = (
+      one(aws_ecs_task_definition.app.runtime_platform).cpu_architecture == "X86_64" &&
+      one(aws_ecs_task_definition.app.runtime_platform).operating_system_family == "LINUX"
+    )
+    error_message = "Tasks must run on linux/amd64, the platform the README and the deploy workflow build for."
+  }
+}
