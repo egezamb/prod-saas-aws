@@ -48,9 +48,10 @@ Scaling moves a service that is below its minimum up to it.
 ### Single-AZ RDS, safeguards behind `db_protect`
 Deliberately **not** production-hardened by default, so it's cheap to spin up
 and tear down while learning. `db_protect = true` turns on deletion protection
-and a final snapshot together, and stops a destroy from deleting the images in
-ECR; Multi-AZ stays an inline flip in `rds.tf`. IAM token sign-in is on, next to
-the password, so callers can move to short-lived tokens.
+and a final snapshot together, stops a destroy from deleting the images in ECR,
+and holds RDS changes until the maintenance window; Multi-AZ stays an inline
+flip in `rds.tf`. IAM token sign-in is on, next to the password, so callers can
+move to short-lived tokens.
 
 ### The Postgres log in CloudWatch, slow statements from 500 ms
 The database log is exported next to the app's, so a slow query or a failed
@@ -109,6 +110,12 @@ database password, so it shouldn't live on one laptop. Before using this for rea
   the OIDC provider; set the variable to your own repository to keep them.
 - **Rollback depth:** the ECR lifecycle policy keeps the last 10 images, so a
   rollback by task definition revision reaches at most 10 deploys back.
+- **RDS changes with `db_protect`:** a change RDS can defer (instance class,
+  engine version, storage, Multi-AZ) waits for `db_maintenance_window`, and
+  until then `terraform plan` may keep showing it. For an urgent one, change it
+  in Terraform, then make the same change with `aws rds modify-db-instance
+  --apply-immediately`. That applies everything else that is pending too, so
+  check `PendingModifiedValues` in `aws rds describe-db-instances` first.
 - **Final snapshot name:** with `db_protect = true` the final snapshot is
   `<name>-final`; a second destroy needs that snapshot deleted or renamed first.
 - **Task definitions the deploy registered** stay in the account after

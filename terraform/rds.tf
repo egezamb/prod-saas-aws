@@ -73,7 +73,9 @@ resource "aws_db_instance" "main" {
   deletion_protection       = var.db_protect
   skip_final_snapshot       = !var.db_protect
   final_snapshot_identifier = var.db_protect ? "${local.name}-final" : null
-  apply_immediately         = true
+  # With it, a change that takes the database down (instance class, engine version) also waits for the
+  # maintenance window, instead of happening in the middle of an apply.
+  apply_immediately = !var.db_protect
 
   tags = { Name = local.name }
 
