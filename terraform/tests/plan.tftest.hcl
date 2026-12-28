@@ -613,3 +613,47 @@ run "enable_container_insights_turns_it_on" {
     error_message = "enable_container_insights must turn on the cluster's containerInsights setting."
   }
 }
+
+run "without_a_certificate_app_url_is_the_load_balancer" {
+  command = plan
+
+  override_resource {
+    target          = aws_lb.main
+    override_during = plan
+    values = {
+      arn      = "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/mock/0123456789abcdef"
+      dns_name = "mock.eu-central-1.elb.amazonaws.com"
+    }
+  }
+
+  assert {
+    condition     = output.app_url == "http://mock.eu-central-1.elb.amazonaws.com"
+    error_message = "Without a certificate app_url must be the load balancer over plain HTTP."
+  }
+}
+
+run "with_a_certificate_app_url_does_not_name_the_load_balancer" {
+  command = plan
+
+  variables {
+    certificate_arn = "arn:aws:acm:eu-central-1:123456789012:certificate/00000000-0000-0000-0000-000000000000"
+  }
+
+  override_resource {
+    target          = aws_lb.main
+    override_during = plan
+    values = {
+      arn      = "arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/mock/0123456789abcdef"
+      dns_name = "mock.eu-central-1.elb.amazonaws.com"
+    }
+  }
+
+  assert {
+    condition     = output.app_url == null
+    error_message = "No certificate can match the load balancer's own name, so app_url must not offer it over https."
+  }
+  assert {
+    condition     = output.alb_dns_name == "mock.eu-central-1.elb.amazonaws.com"
+    error_message = "alb_dns_name must be the name to point the certificate's domain at."
+  }
+}

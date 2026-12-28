@@ -1,6 +1,13 @@
+# With a certificate the app answers on the certificate's domain, which this stack does not know. The
+# ALB's own name over https would only show a certificate warning: ACM issues none for it.
 output "app_url" {
-  description = "Public URL of the load balancer."
-  value       = local.tls_enabled ? "https://${aws_lb.main.dns_name}" : "http://${aws_lb.main.dns_name}"
+  description = "Where the app answers without a certificate. Null with certificate_arn: open your own domain, pointed at alb_dns_name."
+  value       = local.tls_enabled ? null : "http://${aws_lb.main.dns_name}"
+}
+
+output "alb_dns_name" {
+  description = "The load balancer's DNS name. With certificate_arn, point your domain here (a CNAME, or a Route 53 alias)."
+  value       = aws_lb.main.dns_name
 }
 
 output "ecr_repository_url" {
