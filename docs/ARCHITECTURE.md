@@ -6,7 +6,10 @@
 2. If a TLS cert is configured, 80 redirects to 443; the listener forwards to the
    **target group** on the container port.
 3. The target group routes to healthy **ECS Fargate** tasks (private subnets),
-   registered by IP. Health is the app's `/health` endpoint.
+   registered by IP. Health is the app's `/health` endpoint. The app takes the
+   client's IP and scheme from the ALB's `X-Forwarded-*` headers, which it trusts
+   only from inside the VPC (`FORWARDED_ALLOW_IPS`), and keeps idle connections
+   open longer than the ALB does (75 s against 60 s).
 4. The app talks to **RDS PostgreSQL** over 5432 — allowed only from the ECS
    security group. RDS has no public access.
 5. Outbound traffic from tasks (image pulls, external APIs) leaves through the

@@ -41,6 +41,10 @@ resource "aws_ecs_task_definition" "app" {
       environment = [
         { name = "PORT", value = tostring(var.container_port) },
         { name = "ENVIRONMENT", value = var.environment },
+        # uvicorn believes X-Forwarded-Proto and X-Forwarded-For only from these addresses. The ALB
+        # connects from inside the VPC; without this, redirects point to http:// and every log line
+        # shows the ALB's IP. Never "*": a client could then send its own X-Forwarded-For.
+        { name = "FORWARDED_ALLOW_IPS", value = var.vpc_cidr },
       ]
       secrets = [
         { name = "DATABASE_URL", valueFrom = aws_ssm_parameter.database_url.arn },
