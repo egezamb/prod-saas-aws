@@ -49,7 +49,18 @@ variable "container_port" {
 variable "desired_count" {
   type        = number
   default     = 2
-  description = "Baseline number of running tasks (autoscaling adjusts up from here)."
+  description = "Tasks the service starts with, and the fewest autoscaling keeps running. After the first apply autoscaling owns the running count: raising this raises the floor, lowering it only lets the service scale in further."
+}
+
+variable "max_count" {
+  type        = number
+  default     = 6
+  description = "Most tasks autoscaling may run, which also caps the Fargate bill."
+
+  validation {
+    condition     = var.max_count >= var.desired_count
+    error_message = "max_count must be at least desired_count."
+  }
 }
 
 variable "cpu" {

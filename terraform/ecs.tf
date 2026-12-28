@@ -81,10 +81,11 @@ resource "aws_ecs_service" "app" {
     rollback = true
   }
 
-  # The deploy workflow registers a new task definition revision for every image. Terraform must
-  # not roll the service back to its own revision on the next apply.
+  # The deploy workflow registers a new task definition revision for every image, and autoscaling
+  # sets the task count. Terraform must not roll the service back to its own revision, or scale it
+  # in under load, on the next apply.
   lifecycle {
-    ignore_changes = [task_definition]
+    ignore_changes = [task_definition, desired_count]
   }
 
   depends_on = [aws_lb_listener.http]
@@ -92,9 +93,9 @@ resource "aws_ecs_service" "app" {
   tags = { Name = local.name }
 }
 
-# --- Autoscaling: target-track CPU at 60% between desired_count and 6 tasks ---
+# --- Autoscaling: target-track CPU at 60% between desired_count and max_count tasks ---
 resource "aws_appautoscaling_target" "ecs" {
-  max_capacity       = 6
+  max_capacity       = var.max_count
   min_capacity       = var.desired_count
   resource_id        = "service/${aws_ecs_cluster.main.name}/${aws_ecs_service.app.name}"
   scalable_dimension = "ecs:service:DesiredCount"

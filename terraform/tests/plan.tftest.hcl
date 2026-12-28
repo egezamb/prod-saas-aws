@@ -489,3 +489,27 @@ run "a_wildcard_github_repository_is_refused" {
 
   expect_failures = [var.github_repository]
 }
+
+run "max_count_caps_autoscaling" {
+  command = plan
+
+  variables {
+    max_count = 10
+  }
+
+  assert {
+    condition     = aws_appautoscaling_target.ecs.max_capacity == 10
+    error_message = "max_count must be the most tasks autoscaling may run."
+  }
+}
+
+run "max_count_below_desired_count_is_refused" {
+  command = plan
+
+  variables {
+    desired_count = 4
+    max_count     = 3
+  }
+
+  expect_failures = [var.max_count]
+}
