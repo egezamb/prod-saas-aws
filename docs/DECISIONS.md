@@ -64,6 +64,15 @@ ECR repository, so there is no image yet and that first deployment stops: push
 Terraform (CPU, env, secrets) reaches the service with the next deploy, which
 bases its revision on the family's latest one.
 
+### No default for who may deploy
+`github_repository` is empty by default and then no OIDC provider or deploy role
+exists. Any other default would let someone else's repository deploy into the
+account of whoever applies this as is. The trust policy compares the token's
+subject exactly, and GitHub has two forms of it: `owner/name`, and
+`owner@id/name@id` for repositories created, renamed or transferred after 15 July
+2026 (or opted in). With the IDs, a repository that someone else later registers
+under the same name does not match.
+
 ### Accepted scanner findings
 `trivy config` runs in CI. Three findings are accepted on purpose, each marked
 with a `trivy:ignore` comment on its own resource, with the reason, so the same
@@ -88,6 +97,9 @@ database password, so it shouldn't live on one laptop. Before using this for rea
   Terraform from managing it, so a stack created before the narrowed egress rules
   keeps its old allow-all rule. Revoke it once per group:
   `aws ec2 revoke-security-group-egress --group-id <sg> --ip-permissions IpProtocol=-1,IpRanges=[{CidrIp=0.0.0.0/0}]`.
+- **The deploy role on an older stack:** `github_repository` used to default to
+  `egezamb/prod-saas-aws`. A stack that relied on it plans to destroy the role and
+  the OIDC provider; set the variable to your own repository to keep them.
 - **Rollback depth:** the ECR lifecycle policy keeps the last 10 images, so a
   rollback by task definition revision reaches at most 10 deploys back.
 - **Final snapshot name:** with `db_protect = true` the final snapshot is

@@ -419,3 +419,73 @@ run "slow_responses_alarm_on_the_p95" {
     error_message = "The latency alarm must watch the p95 against latency_alarm_seconds."
   }
 }
+
+run "no_github_repository_may_deploy_by_default" {
+  command = plan
+
+  assert {
+    condition = (
+      length(aws_iam_openid_connect_provider.github) == 0 &&
+      length(data.aws_iam_openid_connect_provider.github) == 0 &&
+      length(aws_iam_role_policy.deploy) == 0
+    )
+    error_message = "Without github_repository there must be no OIDC provider and no deploy policy."
+  }
+  # Asked through the output: Terraform 1.15 panics while printing a failed assertion on aws_iam_role.
+  assert {
+    condition     = output.github_deploy_role_arn == null
+    error_message = "Without github_repository there must be no deploy role."
+  }
+}
+
+run "only_main_of_the_named_repository_may_deploy" {
+  command = plan
+
+  variables {
+    github_repository = "octo-org@123456/octo-repo@456789"
+  }
+
+  assert {
+    condition     = length(aws_iam_openid_connect_provider.github) == 1 && length(aws_iam_role_policy.deploy) == 1
+    error_message = "github_repository must create the OIDC provider, the deploy role and its policy."
+  }
+  assert {
+    condition = one([
+      for c in data.aws_iam_policy_document.deploy_assume[0].statement[0].condition : c
+      if c.variable == "token.actions.githubusercontent.com:sub"
+      ]) == {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = tolist(["repo:octo-org@123456/octo-repo@456789:ref:refs/heads/main"])
+    }
+    error_message = "The role must trust exactly the main branch of github_repository, IDs included."
+  }
+}
+
+run "an_existing_oidc_provider_is_reused" {
+  command = plan
+
+  variables {
+    github_repository           = "octo-org/octo-repo"
+    create_github_oidc_provider = false
+  }
+
+  assert {
+    condition = (
+      length(aws_iam_openid_connect_provider.github) == 0 &&
+      length(data.aws_iam_openid_connect_provider.github) == 1 &&
+      length(aws_iam_role_policy.deploy) == 1
+    )
+    error_message = "create_github_oidc_provider = false must look the provider up and still create the role."
+  }
+}
+
+run "a_wildcard_github_repository_is_refused" {
+  command = plan
+
+  variables {
+    github_repository = "you/*"
+  }
+
+  expect_failures = [var.github_repository]
+}

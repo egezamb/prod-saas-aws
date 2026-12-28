@@ -88,8 +88,24 @@ aws ecs update-service --cluster prod-saas-prod --service prod-saas-prod --force
 terraform output app_url             # open it once the service is stable
 ```
 
-From then on, deploys go through GitHub Actions: set the `github_deploy_role_arn` output as the
-repository secret `AWS_ROLE_ARN`, and every merge to `main` that changes `app/` ships a new image.
+From then on, deploys can go through GitHub Actions. By default no repository may deploy into your
+account; name yours in `github_repository` and apply again:
+
+```bash
+# what GitHub calls your repository in its OIDC tokens, without the leading "repo:"
+gh api repos/OWNER/REPO/actions/oidc/customization/sub --jq .sub_claim_prefix
+terraform apply -var github_repository="OWNER/REPO"   # that value
+```
+
+It is `owner/name` for older repositories and `owner@id/name@id` for those created, renamed or
+transferred after 15 July 2026; AWS compares it exactly, so the wrong form fails to assume the role.
+Keep the variable in a `terraform.tfvars` file, or the next apply without it removes the role. If the
+account already has GitHub's OIDC provider, also set `create_github_oidc_provider = false`.
+
+Then set the `github_deploy_role_arn` output as the repository secret `AWS_ROLE_ARN`, and every merge
+to `main` that changes `app/` ships a new image. `deploy.yml` has the region and the names fixed at
+the top (`eu-central-1`, `prod-saas-prod`): change them there if you change `region`, `project` or
+`environment`.
 
 TLS is optional: set `-var certificate_arn=<acm-arn>` and the ALB serves HTTPS and
 redirects HTTP→HTTPS. Leave it empty for plain HTTP (fine for a demo).

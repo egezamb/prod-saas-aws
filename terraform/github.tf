@@ -1,26 +1,33 @@
 # GitHub Actions deploys through OIDC: the workflow trades its short-lived GitHub token for this
-# role's credentials. No AWS keys are stored in GitHub.
+# role's credentials. No AWS keys are stored in GitHub. Without github_repository none of this is
+# created: there is no safe default for which repository may deploy into your account.
 
 locals {
-  github_oidc_url = "token.actions.githubusercontent.com"
+  github_oidc_url       = "token.actions.githubusercontent.com"
+  github_deploy_enabled = var.github_repository != ""
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
-  count          = var.create_github_oidc_provider ? 1 : 0
+  count          = local.github_deploy_enabled && var.create_github_oidc_provider ? 1 : 0
   url            = "https://${local.github_oidc_url}"
   client_id_list = ["sts.amazonaws.com"]
 }
 
 data "aws_iam_openid_connect_provider" "github" {
-  count = var.create_github_oidc_provider ? 0 : 1
+  count = local.github_deploy_enabled && !var.create_github_oidc_provider ? 1 : 0
   url   = "https://${local.github_oidc_url}"
 }
 
 locals {
-  github_oidc_provider_arn = var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
+  github_oidc_provider_arn = one(concat(
+    aws_iam_openid_connect_provider.github[*].arn,
+    data.aws_iam_openid_connect_provider.github[*].arn,
+  ))
 }
 
 data "aws_iam_policy_document" "deploy_assume" {
+  count = local.github_deploy_enabled ? 1 : 0
+
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
@@ -32,7 +39,9 @@ data "aws_iam_policy_document" "deploy_assume" {
       variable = "${local.github_oidc_url}:aud"
       values   = ["sts.amazonaws.com"]
     }
-    # Only the main branch of this repository: a pull request or a fork cannot deploy.
+    # Only the main branch of that repository: a pull request or a fork cannot deploy. GitHub puts
+    # owner and repository IDs in the subject of repositories created, renamed or transferred after
+    # 15 July 2026, so the value must have the form this repository's tokens use.
     condition {
       test     = "StringEquals"
       variable = "${local.github_oidc_url}:sub"
@@ -42,14 +51,17 @@ data "aws_iam_policy_document" "deploy_assume" {
 }
 
 resource "aws_iam_role" "deploy" {
+  count                = local.github_deploy_enabled ? 1 : 0
   name                 = "${local.name}-github-deploy"
-  assume_role_policy   = data.aws_iam_policy_document.deploy_assume.json
+  assume_role_policy   = data.aws_iam_policy_document.deploy_assume[0].json
   max_session_duration = 3600
   tags                 = { Name = "${local.name}-github-deploy" }
 }
 
 # Exactly what .github/workflows/deploy.yml calls, on this stack's resources only.
 data "aws_iam_policy_document" "deploy" {
+  count = local.github_deploy_enabled ? 1 : 0
+
   # GetAuthorizationToken has no resource-level permissions.
   statement {
     sid       = "EcrLogin"
@@ -99,7 +111,8 @@ data "aws_iam_policy_document" "deploy" {
 }
 
 resource "aws_iam_role_policy" "deploy" {
+  count  = local.github_deploy_enabled ? 1 : 0
   name   = "deploy"
-  role   = aws_iam_role.deploy.id
-  policy = data.aws_iam_policy_document.deploy.json
+  role   = aws_iam_role.deploy[0].id
+  policy = data.aws_iam_policy_document.deploy[0].json
 }

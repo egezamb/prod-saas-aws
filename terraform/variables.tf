@@ -221,9 +221,16 @@ variable "requests_per_target" {
 }
 
 variable "github_repository" {
-  description = "owner/name of the GitHub repository whose deploy workflow may assume the deploy role."
+  description = "GitHub repository whose main branch may assume the deploy role, as its OIDC tokens name it: owner/name, or owner@id/name@id for a repository with immutable subject claims (the README shows how to look it up). Empty (default) creates no deploy role and no OIDC provider."
   type        = string
-  default     = "egezamb/prod-saas-aws"
+  default     = ""
+
+  # The value goes into a StringEquals condition, so a wildcard would match nothing: refuse it here
+  # instead of leaving a role no workflow can assume.
+  validation {
+    condition     = var.github_repository == "" || can(regex("^[A-Za-z0-9-]+(@[0-9]+)?/[A-Za-z0-9._-]+(@[0-9]+)?$", var.github_repository))
+    error_message = "github_repository must be empty, owner/name or owner@id/name@id, without the leading repo: and without wildcards."
+  }
 }
 
 variable "create_github_oidc_provider" {
