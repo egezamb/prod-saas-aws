@@ -37,6 +37,10 @@ run "defaults_keep_the_database_private_and_encrypted" {
     error_message = "By default the ALB must be destroyable with the rest of the demo stack."
   }
   assert {
+    condition     = aws_ecr_repository.app.force_delete
+    error_message = "By default the ECR repository must be destroyable with the images in it."
+  }
+  assert {
     condition     = !aws_db_instance.main.multi_az
     error_message = "The demo stack runs RDS in one AZ by default (db_multi_az = false)."
   }
@@ -65,6 +69,10 @@ run "db_protect_refuses_deletes_and_keeps_a_final_snapshot" {
   assert {
     condition     = aws_lb.main.enable_deletion_protection
     error_message = "db_protect must also refuse deleting the ALB."
+  }
+  assert {
+    condition     = !aws_ecr_repository.app.force_delete
+    error_message = "db_protect must keep an ECR repository that still holds images."
   }
 
   assert {

@@ -186,7 +186,7 @@ variable "db_maintenance_window" {
 }
 
 variable "db_protect" {
-  description = "Production safeguards: deletion protection on RDS and the ALB, a final RDS snapshot, and ALB access logs kept on destroy. Off by default so a demo stack can be destroyed in one step."
+  description = "Production safeguards: deletion protection on RDS and the ALB, a final RDS snapshot, and the images in ECR and the ALB access logs kept on destroy. Off by default so a demo stack can be destroyed in one step."
   type        = bool
   default     = false
 }

@@ -46,10 +46,11 @@ in. Raising `desired_count` still takes effect at once, because Application Auto
 Scaling moves a service that is below its minimum up to it.
 
 ### Single-AZ RDS, safeguards behind `db_protect`
-Deliberately **not** production-hardened by default, so it's cheap to spin up and
-tear down while learning. `db_protect = true` turns on deletion protection and a
-final snapshot together; Multi-AZ stays an inline flip in `rds.tf`. IAM token
-sign-in is on, next to the password, so callers can move to short-lived tokens.
+Deliberately **not** production-hardened by default, so it's cheap to spin up
+and tear down while learning. `db_protect = true` turns on deletion protection
+and a final snapshot together, and stops a destroy from deleting the images in
+ECR; Multi-AZ stays an inline flip in `rds.tf`. IAM token sign-in is on, next to
+the password, so callers can move to short-lived tokens.
 
 ### The Postgres log in CloudWatch, slow statements from 500 ms
 The database log is exported next to the app's, so a slow query or a failed

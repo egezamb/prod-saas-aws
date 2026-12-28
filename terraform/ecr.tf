@@ -5,6 +5,10 @@ resource "aws_ecr_repository" "app" {
   # for the first apply (see docs/DECISIONS.md).
   image_tag_mutability = "IMMUTABLE"
 
+  # AWS refuses to delete a repository that still holds images. With db_protect (real production)
+  # that stands; without it, a demo stack still goes in one step.
+  force_delete = !var.db_protect
+
   image_scanning_configuration {
     scan_on_push = true
   }
