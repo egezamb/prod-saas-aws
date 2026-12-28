@@ -555,3 +555,35 @@ run "tasks_run_on_the_architecture_the_image_is_built_for" {
     error_message = "Tasks must run on linux/amd64, the platform the README and the deploy workflow build for."
   }
 }
+
+run "the_app_trusts_forwarded_headers_from_the_vpc_only" {
+  command = plan
+
+  variables {
+    vpc_cidr = "10.20.0.0/16"
+  }
+
+  # The task definition holds ARNs a plan does not know yet; give it the ones it uses.
+  override_resource {
+    target          = aws_ssm_parameter.database_url
+    override_during = plan
+    values = {
+      arn = "arn:aws:ssm:eu-central-1:123456789012:parameter/mock"
+    }
+  }
+  override_resource {
+    target          = aws_ecr_repository.app
+    override_during = plan
+    values = {
+      repository_url = "123456789012.dkr.ecr.eu-central-1.amazonaws.com/mock"
+    }
+  }
+
+  assert {
+    condition = one([
+      for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.value
+      if e.name == "FORWARDED_ALLOW_IPS"
+    ]) == "10.20.0.0/16"
+    error_message = "FORWARDED_ALLOW_IPS must be the VPC's CIDR, where the ALB connects from, and nothing wider."
+  }
+}

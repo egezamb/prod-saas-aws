@@ -21,4 +21,7 @@ USER 10001
 EXPOSE 8000
 # exec makes uvicorn PID 1, so the SIGTERM ECS sends on a deploy reaches it and it shuts down
 # cleanly, instead of sh ignoring it until the task is killed after the 30 s stop timeout.
-CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT}"]
+# --timeout-keep-alive is longer than the ALB's 60 s idle timeout, so the ALB is always the side that
+# closes an idle connection. With uvicorn's default of 5 s it could send a request down a connection
+# the app was just closing, and answer the client with a 502.
+CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT} --timeout-keep-alive 75"]
