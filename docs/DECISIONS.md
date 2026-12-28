@@ -33,11 +33,17 @@ Route53/ACM-validation dependency keeps first-apply friction low; a real deploy
 sets the cert.
 
 ### Target-tracking autoscaling on CPU
-The service scales 2→6 tasks to hold CPU near 60%. Simple, predictable, and the
-most common starting policy. For an I/O-bound workload that stays under the CPU
-target, set `requests_per_target` to the ALB requests-per-task you want to hold:
-a second target-tracking policy is added alongside CPU, and autoscaling takes the
-higher desired count of the two. It stays off (0) by default.
+The service scales between `desired_count` and `max_count` (2→6 tasks) to hold
+CPU near 60%. Simple, predictable, and the most common starting policy. For an
+I/O-bound workload that stays under the CPU target, set `requests_per_target` to
+the ALB requests-per-task you want to hold: a second target-tracking policy is
+added alongside CPU, and autoscaling takes the higher desired count of the two.
+It stays off (0) by default.
+
+`desired_count` is the initial count and then only the floor: Terraform ignores the
+service's running count, so an apply during a traffic peak does not scale it back
+in. Raising `desired_count` still takes effect at once, because Application Auto
+Scaling moves a service that is below its minimum up to it.
 
 ### Single-AZ RDS, safeguards behind `db_protect`
 Deliberately **not** production-hardened by default, so it's cheap to spin up and

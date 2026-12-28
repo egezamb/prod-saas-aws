@@ -50,5 +50,5 @@ is open to `0.0.0.0/0` except the ALB.
 ## HA and scaling posture
 
 - **2 AZs** for the network and target group; ECS spreads tasks across them.
-- **Autoscaling** 2→6 tasks on CPU.
+- **Autoscaling** 2→6 tasks on CPU (`desired_count` → `max_count`).
 - RDS is **single-AZ by default** (cost) — flip `multi_az = true` for real HA.
