@@ -2,8 +2,9 @@ resource "aws_ecs_cluster" "main" {
   name = local.name
 
   setting {
-    name  = "containerInsights"
-    value = "enabled"
+    name = "containerInsights"
+    # The alarms and the dashboard use the free AWS/ECS metrics and work without it.
+    value = var.enable_container_insights ? "enabled" : "disabled"
   }
 
   tags = { Name = local.name }
