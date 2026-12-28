@@ -24,8 +24,8 @@ output "dashboard_url" {
 }
 
 output "github_deploy_role_arn" {
-  description = "Set this as the AWS_ROLE_ARN secret of the GitHub repository to enable the deploy workflow."
-  value       = aws_iam_role.deploy.arn
+  description = "Set this as the AWS_ROLE_ARN secret of the GitHub repository to enable the deploy workflow. Null without github_repository."
+  value       = one(aws_iam_role.deploy[*].arn)
 }
 
 output "alarm_topic_arn" {
