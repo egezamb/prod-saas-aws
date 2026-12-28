@@ -57,9 +57,9 @@ infrastructure around it.
 - **Managed data** — RDS PostgreSQL, encrypted, automated backups, private.
 - **Secrets done right** — generated in Terraform, stored as **SSM SecureString**,
   injected into containers at runtime — never in code, image, or task definition.
-- **CI/CD** — GitHub Actions: `terraform validate` + app tests on every PR; build →
-  ECR → **roll ECS** on merge (OIDC, no long-lived keys). Deploy **skips safely**
-  until creds are configured.
+- **CI/CD** — GitHub Actions: `terraform validate` and `test`, app tests and a smoke test
+  of the image on every PR; on merge the same checks again, then build → ECR → **roll
+  ECS** (OIDC, no long-lived keys). Deploy **skips safely** until creds are configured.
 - **Observability** — CloudWatch log group, a one-screen dashboard, and alarms
   that reach a person through an encrypted SNS topic: app 5xx, the ALB's own 5xx,
   no healthy task (fires with zero traffic), p95 latency, ECS CPU, and RDS CPU,
@@ -121,7 +121,7 @@ snapshot; `db_protect = true` keeps both and has to be turned off first. See
 prod-saas-aws/
 ├── terraform/     # the estate: network · ecs · rds · alb · ecr · iam · secrets · observability
 ├── app/           # sample FastAPI app + Dockerfile + test
-├── .github/       # CI (validate + test) and CD (build → ECR → roll ECS)
+├── .github/       # CI (validate + test) and CD (CI → build → ECR → roll ECS)
 └── docs/          # ARCHITECTURE · DECISIONS · COST
 ```
 
