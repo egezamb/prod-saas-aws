@@ -587,3 +587,29 @@ run "the_app_trusts_forwarded_headers_from_the_vpc_only" {
     error_message = "FORWARDED_ALLOW_IPS must be the VPC's CIDR, where the ALB connects from, and nothing wider."
   }
 }
+
+run "container_insights_is_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = one(aws_ecs_cluster.main.setting).value == "disabled"
+    error_message = "Container Insights bills per metric, so it must stay off unless enable_container_insights is set."
+  }
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.ecs_cpu.namespace == "AWS/ECS"
+    error_message = "The ECS alarm must use the metrics that exist without Container Insights."
+  }
+}
+
+run "enable_container_insights_turns_it_on" {
+  command = plan
+
+  variables {
+    enable_container_insights = true
+  }
+
+  assert {
+    condition     = one(aws_ecs_cluster.main.setting).name == "containerInsights" && one(aws_ecs_cluster.main.setting).value == "enabled"
+    error_message = "enable_container_insights must turn on the cluster's containerInsights setting."
+  }
+}

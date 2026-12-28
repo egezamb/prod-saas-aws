@@ -220,6 +220,12 @@ variable "enable_alb_access_logs" {
   default     = false
 }
 
+variable "enable_container_insights" {
+  description = "Turn on CloudWatch Container Insights for the cluster: network, storage and per-task-family metrics on top of the free service CPU and memory. Billed as custom metrics, about $11.50 a month for this one service (docs/COST.md)."
+  type        = bool
+  default     = false
+}
+
 variable "requests_per_target" {
   description = "Opt-in request-count autoscaling: target ALB requests per task per minute. 0 (default) keeps CPU-only scaling; set >0 for an I/O-bound workload, so the service also scales to hold this many requests per task."
   type        = number

@@ -140,6 +140,7 @@ This is a **reference** — clear over maximal. Before real production, turn on:
 - `log_retention_days` for how long logs must be kept where you operate;
 - `enable_waf` for AWS WAF in front of the ALB, with its blocked requests logged to CloudWatch (`aws-waf-logs-…`);
 - `enable_alb_access_logs` for one line per request in S3 (who called what, and how slowly), kept 30 days;
+- `enable_container_insights` for network, storage and task metrics beyond CPU and memory (about $11.50 a month);
 - `alarm_email` so the alarms reach someone (or subscribe Slack or a pager to the `alarm_topic_arn` output);
 - remote state in S3 with `use_lockfile` (see [Decisions](docs/DECISIONS.md));
 - per-environment workspaces.
