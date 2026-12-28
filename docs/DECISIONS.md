@@ -49,17 +49,17 @@ Scaling moves a service that is below its minimum up to it.
 Deliberately **not** production-hardened by default, so it's cheap to spin up
 and tear down while learning. `db_protect = true` turns on deletion protection
 and a final snapshot together, stops a destroy from deleting the images in ECR,
-and holds RDS changes until the maintenance window; Multi-AZ stays an inline
-flip in `rds.tf`. IAM token sign-in is on, next to the password, so callers can
-move to short-lived tokens.
+and holds RDS changes until the maintenance window; Multi-AZ is a switch of its
+own, `db_multi_az`. IAM token sign-in is on, next to the password, so callers
+can move to short-lived tokens.
 
 ### The Postgres log in CloudWatch, slow statements from 500 ms
 The database log is exported next to the app's, so a slow query or a failed
 connection is visible without signing in to the instance. `db_slow_query_ms`
 (500 by default, -1 off) sets `log_min_duration_statement`: high enough that a
 healthy app logs almost nothing, low enough to catch a missing index. The log
-group is declared in Terraform with 30-day retention, because RDS would create
-it on first export with no expiry.
+group is declared in Terraform with `log_retention_days` (30 by default), because
+RDS would create it on first export with no expiry.
 
 ### Immutable image tags, and the first apply
 ECR tags are immutable, so every running image traces back to one commit and
@@ -82,12 +82,17 @@ subject exactly, and GitHub has two forms of it: `owner/name`, and
 under the same name does not match.
 
 ### Accepted scanner findings
-`trivy config` runs in CI. Three findings are accepted on purpose, each marked
-with a `trivy:ignore` comment on its own resource, with the reason, so the same
-finding on another resource still fails: the ALB is public (it is the front door), HTTP
-is served when no `certificate_arn` is given (TLS is optional for a demo), and
-tasks may reach any host on 443 (ECR, Secrets Manager and CloudWatch through the
-NAT gateway; VPC endpoints would remove this, at their own hourly cost).
+`trivy config` runs in CI. Six findings are accepted on purpose, each marked with
+a `trivy:ignore` comment on its own resource, with the reason, so the same finding
+on another resource still fails:
+
+- the ALB is public (it is the front door);
+- HTTP is served when no `certificate_arn` is given (TLS is optional for a demo);
+- tasks may reach any host on 443 (ECR, SSM and CloudWatch through the NAT gateway;
+  VPC endpoints would remove this, at a higher hourly cost);
+- the ALB log bucket has no access log of its own (that would need another bucket),
+  no versioning (it would keep expired logs) and no KMS key (ALB can only deliver
+  to SSE-S3).
 
 ### Remote state left to the user
 `versions.tf` ships the S3 backend commented out. The state holds the generated

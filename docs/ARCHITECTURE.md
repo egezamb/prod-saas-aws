@@ -10,8 +10,10 @@
    client's IP and scheme from the ALB's `X-Forwarded-*` headers, which it trusts
    only from inside the VPC (`FORWARDED_ALLOW_IPS`), and keeps idle connections
    open longer than the ALB does (75 s against 60 s).
-4. The app talks to **RDS PostgreSQL** over 5432 — allowed only from the ECS
-   security group. RDS has no public access.
+4. **RDS PostgreSQL** accepts connections on 5432 from the ECS security group
+   only, and has no public access. The tasks get its address and credentials in
+   `DATABASE_URL`. The sample app only reports that the variable is set: it has no
+   Postgres driver and opens no connection, that part is your app's.
 5. Outbound traffic from tasks (image pulls, external APIs) leaves through the
    **NAT gateway**.
 
@@ -56,4 +58,4 @@ is open to `0.0.0.0/0` except the ALB.
 
 - **2 AZs** for the network and target group; ECS spreads tasks across them.
 - **Autoscaling** 2→6 tasks on CPU (`desired_count` → `max_count`).
-- RDS is **single-AZ by default** (cost) — flip `multi_az = true` for real HA.
+- RDS is **single-AZ by default** (cost) — set `db_multi_az = true` for real HA.
