@@ -58,9 +58,9 @@ resource "aws_route_table_association" "public" {
 }
 
 # Single NAT gateway so private tasks can reach the internet (pull images, call
-# APIs). NOTE: a NAT gateway is ~$32/mo + data — the biggest line item here.
-# For a cheaper demo, run tasks in public subnets with a tight SG, or use VPC
-# endpoints for ECR/S3/CloudWatch (see docs/COST.md).
+# APIs). NOTE: a NAT gateway is ~$38/mo + data — the biggest line item here.
+# For a cheaper demo, run tasks in public subnets with a tight SG. VPC endpoints
+# for ECR, CloudWatch and SSM would cost more than the gateway (docs/COST.md).
 resource "aws_eip" "nat" {
   domain = "vpc"
   tags   = { Name = "${local.name}-nat" }
