@@ -38,11 +38,13 @@ is open to `0.0.0.0/0` except the ALB.
 
 ## Deploy flow (CI/CD)
 
-- **PR** → `terraform fmt/validate` + app tests + docker build (CI).
-- **Merge to main** (app changes) → build the image, push it to ECR tagged with
-  the commit SHA (tags are immutable), register a task definition revision with
-  only the image changed, point the service at it, and wait until the service is
-  stable. Rolling back is pointing the service at an earlier revision.
+- **PR** → `terraform fmt/validate/test`, tflint, trivy, app tests, and the built
+  image run read-only and asked for `/health` (CI).
+- **Merge to main** (app changes) → the same CI jobs, and only if they pass:
+  build the image, push it to ECR tagged with the commit SHA (tags are
+  immutable), register a task definition revision with only the image changed,
+  point the service at it, and wait until the service is stable. Rolling back is
+  pointing the service at an earlier revision.
 - **Credentials:** GitHub OIDC into the `github-deploy` role from `github.tf`,
   created when `github_repository` names a repository (output
   `github_deploy_role_arn` → repository secret `AWS_ROLE_ARN`). Only `main` of

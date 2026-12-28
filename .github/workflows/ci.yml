@@ -4,12 +4,16 @@ on:
   push:
     branches: [main]
   pull_request:
+  # deploy.yml runs these same jobs before it ships anything.
+  workflow_call:
 
 permissions:
   contents: read
 
+# Called from deploy.yml, github.workflow is the caller's name ("Deploy"), so that copy and the CI run
+# of the same push are in different groups and do not cancel each other.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -79,7 +83,7 @@ jobs:
       - run: ./trivy config --skip-check-update --severity HIGH,CRITICAL --exit-code 1 .
 
   app:
-    name: App (test + docker build)
+    name: App (test + docker build + smoke test)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -88,10 +92,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Test on the Python the image ships, also after Dependabot moves the image to a new one.
+      - name: Read the Python version from the Dockerfile
+        id: python
+        run: |
+          version=$(sed -nE 's/^FROM python:([0-9]+\.[0-9]+).*/\1/p' Dockerfile)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          # The Python the image ships (app/Dockerfile). Change both together.
-          python-version: "3.14"
+          python-version: ${{ steps.python.outputs.version }}
       - run: pip install -r requirements-dev.txt
       - run: pytest -q
       - run: docker build -t app:ci .
+      # As locked down as the ECS task or more: read-only filesystem, no capabilities.
+      - name: Run the image and check that it answers
+        run: |
+          docker run -d --name app --read-only --cap-drop ALL -p 127.0.0.1:8000:8000 app:ci
+          trap 'docker logs app' EXIT
+          url=http://127.0.0.1:8000/health
+          curl -sSf --retry 10 --retry-delay 1 --retry-all-errors "$url"; echo
+          # Two requests 6 s apart (10 a minute) must share one connection: the app has to keep idle
+          # connections open longer than the ALB does, and uvicorn's default is 5 s.
+          opened=$(curl -sSf --rate 10/m -o /dev/null -o /dev/null -w '%{num_connects} ' "$url" "$url")
+          if [ "$opened" != "1 0 " ]; then
+            echo "::error::The app closed an idle connection within 6 s (connections opened per request: $opened)."
+            exit 1
+          fi
