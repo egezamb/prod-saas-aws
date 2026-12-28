@@ -109,7 +109,8 @@ the top (`eu-central-1`, `prod-saas-prod`): change them there if you change `reg
 `environment`.
 
 TLS is optional: set `-var certificate_arn=<acm-arn>` and the ALB serves HTTPS and
-redirects HTTP→HTTPS. Leave it empty for plain HTTP (fine for a demo).
+redirects HTTP→HTTPS. Then point the certificate's domain at the `alb_dns_name` output (a CNAME or a
+Route 53 alias) and open that domain. Without it the app is on plain HTTP at `app_url`, fine for a demo.
 
 **Tear down:** `terraform destroy`, which also deletes the images in ECR and keeps no database
 snapshot; `db_protect = true` keeps both and has to be turned off first. See
