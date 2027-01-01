@@ -657,3 +657,28 @@ run "with_a_certificate_app_url_does_not_name_the_load_balancer" {
     error_message = "alb_dns_name must be the name to point the certificate's domain at."
   }
 }
+
+run "the_execution_role_reads_only_the_secrets_the_task_gets" {
+  command = plan
+
+  # ARNs are only known after apply; give the plan two different ones.
+  override_resource {
+    target          = aws_ssm_parameter.database_url
+    override_during = plan
+    values = {
+      arn = "arn:aws:ssm:eu-central-1:123456789012:parameter/mock/database_url"
+    }
+  }
+  override_resource {
+    target          = aws_ssm_parameter.db_password
+    override_during = plan
+    values = {
+      arn = "arn:aws:ssm:eu-central-1:123456789012:parameter/mock/db_password"
+    }
+  }
+
+  assert {
+    condition     = one(data.aws_iam_policy_document.ssm_read.statement).resources == toset(["arn:aws:ssm:eu-central-1:123456789012:parameter/mock/database_url"])
+    error_message = "The execution role must read exactly the parameters in the task definition's secrets."
+  }
+}

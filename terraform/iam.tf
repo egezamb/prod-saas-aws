@@ -20,14 +20,12 @@ resource "aws_iam_role_policy_attachment" "execution_managed" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
-# Allow the execution role to read exactly the two SSM secrets this app needs.
+# The one SSM parameter the task definition injects. db_password holds the same password on its own
+# for an operator; no task reads it, so this role may not either.
 data "aws_iam_policy_document" "ssm_read" {
   statement {
-    actions = ["ssm:GetParameters"]
-    resources = [
-      aws_ssm_parameter.db_password.arn,
-      aws_ssm_parameter.database_url.arn,
-    ]
+    actions   = ["ssm:GetParameters"]
+    resources = [aws_ssm_parameter.database_url.arn]
   }
 }
 
