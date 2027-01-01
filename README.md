@@ -62,9 +62,9 @@ infrastructure around it.
   ECS** (OIDC, no long-lived keys). Deploy **skips safely** until creds are configured.
 - **Observability** — CloudWatch log group, a one-screen dashboard, and alarms
   that reach a person through an encrypted SNS topic: app 5xx, the ALB's own 5xx,
-  no healthy task (fires with zero traffic), p95 latency, ECS CPU, and RDS CPU,
-  memory and storage. The Postgres log
-  goes to CloudWatch too, with every statement slower than `db_slow_query_ms` (500 ms).
+  no healthy task (fires with zero traffic), p95 latency, ECS CPU and
+  memory, and RDS CPU, memory and storage. The Postgres log goes to CloudWatch too, with
+  every statement slower than `db_slow_query_ms` (500 ms).
 - **Cost-awareness** — a transparent [cost breakdown](docs/COST.md) and how to cut it.
 
 ## Quick start
