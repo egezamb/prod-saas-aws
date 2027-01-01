@@ -100,7 +100,14 @@ resource "aws_ecs_service" "app" {
     ignore_changes = [task_definition, desired_count]
   }
 
-  depends_on = [aws_lb_listener.http]
+  # ECS refuses a target group that no listener forwards to yet, and with a certificate that is the
+  # HTTPS one: port 80 only redirects. The tasks also need the SSM policy to start at all.
+  depends_on = [
+    aws_lb_listener.http,
+    aws_lb_listener.https,
+    aws_iam_role_policy.execution_ssm,
+    aws_iam_role_policy_attachment.execution_managed,
+  ]
 
   tags = { Name = local.name }
 }
