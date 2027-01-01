@@ -67,12 +67,33 @@ variable "cpu" {
   type        = number
   default     = 256
   description = "Fargate task CPU units (256 = 0.25 vCPU)."
+
+  validation {
+    condition     = contains([256, 512, 1024, 2048, 4096, 8192, 16384, 32768], var.cpu)
+    error_message = "cpu must be a Fargate size: 256, 512, 1024, 2048, 4096, 8192, 16384 or 32768."
+  }
 }
 
 variable "memory" {
   type        = number
   default     = 512
-  description = "Fargate task memory in MiB."
+  description = "Fargate task memory in MiB. Each CPU size takes its own range: 512 to 2048 at 256, 1024 to 4096 at 512, 2048 to 8192 at 1024."
+
+  # AWS checks the pair only when the task definition is registered, halfway through an apply.
+  # https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html
+  validation {
+    condition = contains(lookup({
+      256   = [512, 1024, 2048]
+      512   = range(1024, 4097, 1024)
+      1024  = range(2048, 8193, 1024)
+      2048  = range(4096, 16385, 1024)
+      4096  = range(8192, 30721, 1024)
+      8192  = range(16384, 61441, 4096)
+      16384 = range(32768, 122881, 8192)
+      32768 = [61440, 122880, 249856]
+    }, var.cpu, [var.memory]), var.memory)
+    error_message = "Fargate does not run ${var.memory} MiB with ${var.cpu} CPU units; see the task sizes in the Fargate documentation."
+  }
 }
 
 variable "health_check_path" {
