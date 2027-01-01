@@ -682,3 +682,52 @@ run "the_execution_role_reads_only_the_secrets_the_task_gets" {
     error_message = "The execution role must read exactly the parameters in the task definition's secrets."
   }
 }
+
+run "the_largest_memory_of_a_cpu_size_is_accepted" {
+  command = plan
+
+  variables {
+    cpu    = 4096
+    memory = 30720
+  }
+
+  assert {
+    condition     = aws_ecs_task_definition.app.cpu == "4096" && aws_ecs_task_definition.app.memory == "30720"
+    error_message = "cpu and memory must reach the task definition."
+  }
+}
+
+run "the_largest_fargate_task_is_accepted" {
+  command = plan
+
+  variables {
+    cpu    = 32768
+    memory = 249856
+  }
+
+  assert {
+    condition     = aws_ecs_task_definition.app.memory == "249856"
+    error_message = "32 vCPU with 244 GB is a size Fargate offers."
+  }
+}
+
+run "memory_fargate_does_not_offer_at_that_cpu_is_refused" {
+  command = plan
+
+  variables {
+    cpu    = 256
+    memory = 4096
+  }
+
+  expect_failures = [var.memory]
+}
+
+run "a_cpu_size_fargate_does_not_have_is_refused" {
+  command = plan
+
+  variables {
+    cpu = 300
+  }
+
+  expect_failures = [var.cpu]
+}
