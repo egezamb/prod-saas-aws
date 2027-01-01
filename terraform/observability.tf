@@ -93,7 +93,29 @@ resource "aws_cloudwatch_metric_alarm" "ecs_cpu" {
   tags = { Name = "${local.name}-ecs-cpu-high" }
 }
 
-# 5. Database running low on storage.
+# 5. Tasks close to their memory limit. Past it ECS kills the task, and autoscaling follows CPU, so
+# nothing else reacts to a leak before the restarts start.
+resource "aws_cloudwatch_metric_alarm" "ecs_memory" {
+  alarm_name          = "${local.name}-ecs-memory-high"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 3
+  metric_name         = "MemoryUtilization"
+  namespace           = "AWS/ECS"
+  period              = 60
+  statistic           = "Maximum" # the fullest task, which an average over the service would hide
+  threshold           = 85
+  treat_missing_data  = "notBreaching"
+  alarm_description   = "An ECS task has used >85% of its memory for 3 minutes"
+  alarm_actions       = [aws_sns_topic.alarms.arn]
+  ok_actions          = [aws_sns_topic.alarms.arn]
+  dimensions = {
+    ClusterName = aws_ecs_cluster.main.name
+    ServiceName = aws_ecs_service.app.name
+  }
+  tags = { Name = "${local.name}-ecs-memory-high" }
+}
+
+# 6. Database running low on storage.
 resource "aws_cloudwatch_metric_alarm" "rds_storage" {
   alarm_name          = "${local.name}-rds-low-storage"
   comparison_operator = "LessThanThreshold"
@@ -113,7 +135,7 @@ resource "aws_cloudwatch_metric_alarm" "rds_storage" {
   tags = { Name = "${local.name}-rds-low-storage" }
 }
 
-# 6. Database CPU pinned: a missing index or a runaway query, usually before storage or the app
+# 7. Database CPU pinned: a missing index or a runaway query, usually before storage or the app
 # alarms notice anything.
 resource "aws_cloudwatch_metric_alarm" "rds_cpu" {
   alarm_name          = "${local.name}-rds-cpu-high"
@@ -134,7 +156,7 @@ resource "aws_cloudwatch_metric_alarm" "rds_cpu" {
   tags = { Name = "${local.name}-rds-cpu-high" }
 }
 
-# 7. Slow responses: the app answers, but one request in twenty takes longer than users wait.
+# 8. Slow responses: the app answers, but one request in twenty takes longer than users wait.
 # None of the 5xx alarms see this.
 resource "aws_cloudwatch_metric_alarm" "alb_latency" {
   alarm_name          = "${local.name}-alb-p95-latency"
@@ -155,7 +177,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_latency" {
   tags = { Name = "${local.name}-alb-p95-latency" }
 }
 
-# 8. Database memory nearly gone: Postgres starts swapping, and every query slows at once.
+# 9. Database memory nearly gone: Postgres starts swapping, and every query slows at once.
 resource "aws_cloudwatch_metric_alarm" "rds_memory" {
   alarm_name          = "${local.name}-rds-low-memory"
   comparison_operator = "LessThanThreshold"

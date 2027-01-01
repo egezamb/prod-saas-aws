@@ -14,8 +14,8 @@ over time, so check them again before you rely on the total.
 | **Application Load Balancer** | 1 | $0.027/h × 730 | **19.71** |
 | **Public IPv4 addresses** | 3: one for the NAT gateway, one per AZ for the ALB | 3 × $0.005/h × 730 | **10.95** |
 | **KMS key** for the alarm topic | 1 | $1 per key | **1.00** |
-| **CloudWatch alarms** | 8 | 8 × $0.10 | **0.80** |
-| **Fixed total** | | | **107.75** |
+| **CloudWatch alarms** | 11: 9 here, 2 that target tracking creates | 11 × $0.10 | **1.10** |
+| **Fixed total** | | | **108.05** |
 | **Usage** (estimate, light traffic) | | see below | **~1–3** |
 | **Total** | | | **≈ $110 / month** |
 
@@ -29,7 +29,8 @@ Usage is an estimate; these are the prices behind it:
 
 SSM standard parameters, the dashboard (the first three in an account) and the
 first 1,000 alarm emails a month are free. The first ten alarms in an account are
-free too, so the alarm line may be zero for you. Under load, Fargate grows with the
+free too, so the alarm line may drop to $0.10 for you; `requests_per_target` adds two
+more. Under load, Fargate grows with the
 tasks: $10.36 each, so $62 at the default `max_count` of 6.
 
 ## What the switches add
@@ -48,7 +49,7 @@ unless the site is under attack.
 
 ## The honest takeaway
 
-**$68.62 of the $107.75 is the NAT gateway, the ALB and their public IPs: a fixed
+**$68.62 of the $108.05 is the NAT gateway, the ALB and their public IPs: a fixed
 hourly cost, before you serve a single request.** That's the price of the "textbook
 production" shape. If you're running a demo or a tiny SaaS, you don't need to pay it.
 

@@ -275,6 +275,7 @@ run "every_alarm_notifies_the_topic_and_back_to_ok" {
         aws_cloudwatch_metric_alarm.alb_elb_5xx,
         aws_cloudwatch_metric_alarm.no_healthy_targets,
         aws_cloudwatch_metric_alarm.ecs_cpu,
+        aws_cloudwatch_metric_alarm.ecs_memory,
         aws_cloudwatch_metric_alarm.rds_storage,
         aws_cloudwatch_metric_alarm.rds_cpu,
         aws_cloudwatch_metric_alarm.alb_latency,
@@ -730,4 +731,13 @@ run "a_cpu_size_fargate_does_not_have_is_refused" {
   }
 
   expect_failures = [var.cpu]
+}
+
+run "one_task_near_its_memory_limit_alarms" {
+  command = plan
+
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.ecs_memory.metric_name == "MemoryUtilization" && aws_cloudwatch_metric_alarm.ecs_memory.statistic == "Maximum"
+    error_message = "The memory alarm must follow the fullest task: the average hides one leaking task among healthy ones."
+  }
 }
